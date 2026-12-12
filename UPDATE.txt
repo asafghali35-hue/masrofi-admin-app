@@ -1,0 +1,13 @@
+Masrofi Admin latest update
+Checkpoint: 101eb275a4b3068151ae70a8152340827aac52b4
+
+Contents:
+- Expo/React Native admin source
+- Web export in dist/
+- Shared Masrofi API configuration
+- Independent Android/Expo project identity
+
+Excluded:
+- node_modules
+- .git and Manus internal metadata
+- secrets, passwords, and local environment files
