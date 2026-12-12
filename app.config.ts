@@ -154,4 +154,12 @@ const config: ExpoConfig = {
   },
 };
 
-export default config;
+const _baseConfig = config;
+
+export default {
+  ..._baseConfig,
+  extra: {
+    ...(_baseConfig as any).extra,
+    eas: { ...(_baseConfig as any).extra?.eas, projectId: "e1251a85-1b3c-4dbe-85d0-85076f38c60c" },
+  },
+};
