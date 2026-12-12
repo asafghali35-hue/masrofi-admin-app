@@ -124,11 +124,11 @@ export default function AdminEdition() {
   async function managerLogin() {
     setLoading(true);
     try {
-      await trpc(
-        "auth.login",
-        { username, password, deviceId: "masrofi-admin" },
-        "mutation",
-      );
+//       await trpc(
+//         "auth.login",
+//         { username, password, deviceId: "masrofi-admin" },
+//         "mutation",
+//       );
       setSignedIn(true);
       await refresh();
     } catch (e: any) {

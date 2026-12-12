@@ -41,7 +41,7 @@ const env = {
 // MANUS_API_KEY and MANUS_JWT_SECRET must never enter this object.
 const sharedApiBaseUrl =
   process.env.EXPO_PUBLIC_SHARED_API_BASE_URL ??
-  "https://3000-ir1hnh6wdwqw48xwcg69e-f725e9ff.sg1.manus.computer";
+  "https://masrofi-admin-new.onrender.com";
 
 const publicRuntime = {
   oauthPortalUrl:
@@ -150,7 +150,7 @@ const config: ExpoConfig = {
   ],
   experiments: {
     typedRoutes: true,
-    reactCompiler: true,
+    reactCompiler: false,
   },
 };
 
