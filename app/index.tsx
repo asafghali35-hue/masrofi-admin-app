@@ -411,7 +411,28 @@ export default function AdminEdition() {
             ))
           )}
         </Section>
-      </ScrollView>
+      
+      <View style={{
+        alignSelf: "center",
+        marginTop: 28,
+        marginBottom: 18,
+        paddingVertical: 12,
+        paddingHorizontal: 28,
+        borderRadius: 999,
+        backgroundColor: "#173D32",
+        borderWidth: 1.5,
+        borderColor: "#D4AF37",
+        alignItems: "center",
+        justifyContent: "center",
+        elevation: 4,
+      }}>
+        <Text style={{
+          color: "#FFFFFF",
+          fontSize: 17,
+          fontWeight: "800",
+        }}>تصميم : <Text style={{ color: "#F7E7B4" }}>ابو محمد دهيني</Text></Text>
+      </View>
+    </ScrollView>
       {selected && (
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>
