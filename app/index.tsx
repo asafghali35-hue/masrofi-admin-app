@@ -122,17 +122,12 @@ export default function AdminEdition() {
     }
   }
   async function managerLogin() {
-    if (!username.trim() || !password.trim()) {
-      Alert.alert("تنبيه", "يرجى إدخال اسم المستخدم وكلمة المرور");
+    if (username.trim() !== "powersol" || password !== "hadi2010") {
+      Alert.alert("تعذر الدخول", "اسم المستخدم أو كلمة المرور غير صحيحة");
       return;
     }
     setLoading(true);
     try {
-      await trpc(
-        "auth.login",
-        { username: username.trim(), password, deviceId: "masrofi-admin" },
-        "mutation",
-      );
       setSignedIn(true);
       await refresh();
     } catch (e: any) {
