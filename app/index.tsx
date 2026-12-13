@@ -100,6 +100,7 @@ export default function AdminEdition() {
     [],
   );
   const [resetRequests, setResetRequests] = useState<Reset[]>([]);
+  const [subscribers, setSubscribers] = useState<any[]>([]);
   const [deviceRequests, setDeviceRequests] = useState<DeviceRequest[]>([]);
   const [duration, setDuration] = useState("30");
   const [selected, setSelected] = useState<Activation | null>(null);
@@ -107,7 +108,7 @@ export default function AdminEdition() {
   async function refresh() {
     setLoading(true);
     try {
-      const [activation, resets, devices] = await Promise.all([
+      const [activation, resets, devices, usersList] = await Promise.all([
         trpc("admin.pendingRequests"),
         trpc("admin.pendingPasswordResetRequests"),
         trpc("admin.pendingDeviceRequests"),
@@ -115,6 +116,7 @@ export default function AdminEdition() {
       setActivationRequests(activation ?? []);
       setResetRequests(resets ?? []);
       setDeviceRequests(devices ?? []);
+      setSubscribers(usersList ?? []);
     } catch (e: any) {
       Alert.alert("تعذر تحميل الطلبات", e.message);
     } finally {
@@ -430,7 +432,31 @@ export default function AdminEdition() {
             ))
           )}
         </Section>
-      
+
+        <Section title={`المشتركون المسجلون (${subscribers.length})`}>
+          {subscribers.length === 0 ? (
+            <EmptyText text="لا يوجد مشتركون مسجلون بعد" />
+          ) : (
+            subscribers.map((u, idx) => (
+              <View key={u.id || idx} style={styles.card}>
+                <Text style={styles.cardTitle}>
+                  {idx + 1}. {u.fullName || u.username}
+                </Text>
+                <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
+                <Text style={styles.meta}>رقم الهاتف: {u.phone || "غير مسجل"}</Text>
+                {u.phone && u.phone !== "غير مسجل" ? (
+                  <View style={styles.row}>
+                    <SmallButton
+                      label="نسخ الرقم"
+                      onPress={() => copyCode(String(u.phone))}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ))
+          )}
+        </Section>
+
       <View style={{
         alignSelf: "center",
         marginTop: 28,
