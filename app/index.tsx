@@ -270,6 +270,25 @@ export default function AdminEdition() {
               {loading ? "يرجى الانتظار..." : "دخول المدير"}
             </Text>
           </Pressable>
+
+        <View style={{
+          alignSelf: "center",
+          marginTop: 32,
+          paddingVertical: 11,
+          paddingHorizontal: 26,
+          borderRadius: 999,
+          backgroundColor: "#0F2B23",
+          borderWidth: 1.5,
+          borderColor: "#D4AF37",
+          alignItems: "center",
+          justifyContent: "center",
+        }}>
+          <Text style={{
+            color: "#FFFFFF",
+            fontSize: 16,
+            fontWeight: "800",
+          }}>تصميم : <Text style={{ color: "#F7E7B4" }}>ابو محمد دهيني</Text></Text>
+        </View>
         </View>
       </ScreenContainer>
     );
