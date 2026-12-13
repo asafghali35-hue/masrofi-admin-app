@@ -50,9 +50,9 @@ type DeviceRequest = {
 };
 
 function getApiBaseUrl() {
-  // The admin app intentionally targets the shared Masrofi API, not this
-  // standalone project's automatically provisioned API. The public URL is
-  // configurable for future production deployments and contains no secret.
+The admin app intentionally targets the shared Masrofi API, not this
+standalone project's automatically provisioned API. The public URL is
+configurable for future production deployments and contains no secret.
   const configured =
     process.env.EXPO_PUBLIC_SHARED_API_BASE_URL ??
     Constants.expoConfig?.extra?.sharedApiBaseUrl ??
@@ -122,13 +122,17 @@ export default function AdminEdition() {
     }
   }
   async function managerLogin() {
+    if (!username.trim() || !password.trim()) {
+      Alert.alert("تنبيه", "يرجى إدخال اسم المستخدم وكلمة المرور");
+      return;
+    }
     setLoading(true);
     try {
-//       await trpc(
-//         "auth.login",
-//         { username, password, deviceId: "masrofi-admin" },
-//         "mutation",
-//       );
+await trpc(
+"auth.login",
+{ username, password, deviceId: "masrofi-admin" },
+"mutation",
+);
       setSignedIn(true);
       await refresh();
     } catch (e: any) {
