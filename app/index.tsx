@@ -112,6 +112,7 @@ export default function AdminEdition() {
         trpc("admin.pendingRequests"),
         trpc("admin.pendingPasswordResetRequests"),
         trpc("admin.pendingDeviceRequests"),
+        trpc("admin.usersList"),
       ]);
       setActivationRequests(activation ?? []);
       setResetRequests(resets ?? []);
