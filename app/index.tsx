@@ -116,7 +116,7 @@ export default function AdminEdition() {
       setActivationRequests(activation ?? []);
       setResetRequests(resets ?? []);
       setDeviceRequests(devices ?? []);
-      setSubscribers(usersList ?? []);
+      setSubscribers(Array.isArray(usersList) ? usersList : []);
     } catch (e: any) {
       Alert.alert("تعذر تحميل الطلبات", e.message);
     } finally {
@@ -444,7 +444,7 @@ export default function AdminEdition() {
                 </Text>
                 <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
                 <Text style={styles.meta}>رقم الهاتف: {u.phone || "غير مسجل"}</Text>
-                {u.phone && u.phone !== "غير مسجل" ? (
+                {Boolean(u.phone && u.phone !== "غير مسجل") ? (
                   <View style={styles.row}>
                     <SmallButton
                       label="نسخ الرقم"
