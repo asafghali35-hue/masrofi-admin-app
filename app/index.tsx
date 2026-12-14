@@ -2,6 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import {
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -101,6 +102,8 @@ export default function AdminEdition() {
   );
   const [resetRequests, setResetRequests] = useState<Reset[]>([]);
   const [subscribers, setSubscribers] = useState<any[]>([]);
+  const [showSubscribersModal, setShowSubscribersModal] = useState(false);
+  const [subscriberSearch, setSubscriberSearch] = useState("");
   const [deviceRequests, setDeviceRequests] = useState<DeviceRequest[]>([]);
   const [duration, setDuration] = useState("30");
   const [selected, setSelected] = useState<Activation | null>(null);
