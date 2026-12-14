@@ -4,6 +4,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
@@ -437,34 +438,74 @@ export default function AdminEdition() {
           )}
         </Section>
 
-        <Section title={`المشتركون المسجلون (${subscribers.length})`}>
-          {subscribers.length === 0 ? (
-            <Text style={styles.empty}>لا يوجد مشتركون مسجلون بعد</Text>
-          ) : (
-            subscribers.map((u, idx) => (
-              <View key={u.id || idx} style={styles.row}>
-                <Text style={styles.rowTitle}>
-                  {idx + 1}. {u.fullName || u.username}
-                </Text>
-                <Text style={styles.meta}>الاسم: {u.firstName || u.fullName || u.username}</Text>
-                <Text style={styles.meta}>العائلة: {u.lastName || "غير مسجل"}</Text>
-                <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
-                <Text style={styles.meta}>تاريخ الولادة: {u.birthDate || "غير مسجل"}</Text>
-                <Text style={styles.meta}>البلد: {u.country || "غير مسجل"}</Text>
-                <Text style={styles.meta}>رقم الهاتف: {u.phone || "غير مسجل"}</Text>
-                <Text style={styles.meta}>البريد الإلكتروني: {u.email || "غير مسجل"}</Text>
-                {Boolean(u.phone && u.phone !== "غير مسجل") ? (
-                  <View style={styles.row}>
-                    <SmallButton
-                      label="نسخ الرقم"
-                      onPress={() => copyCode(String(u.phone))}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ))
-          )}
+        <Section title={`المشتركون الفاعلون (${subscribers.length})`}>
+          <Pressable
+            onPress={() => setShowSubscribersModal(true)}
+            style={{ backgroundColor: "#1F7A54", paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15 }}>عرض المشتركين الفاعلين والبحث</Text>
+            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 14 }}>{subscribers.length} مشترك ◀</Text>
+          </Pressable>
         </Section>
+
+        <Modal visible={showSubscribersModal} animationType="slide" onRequestClose={() => setShowSubscribersModal(false)}>
+          <SafeAreaView style={{ flex: 1, backgroundColor: "#F5F8F6" }}>
+            <View style={{ padding: 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E2ECE7" }}>
+              <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <Text style={{ fontSize: 18, fontWeight: "800", color: "#132A20" }}>المشتركون الفاعلون ({subscribers.length})</Text>
+                <Pressable onPress={() => setShowSubscribersModal(false)} style={{ backgroundColor: "#EEF4F1", paddingVertical: 7, paddingHorizontal: 14, borderRadius: 10 }}>
+                  <Text style={{ fontWeight: "800", color: "#132A20" }}>إغلاق ✕</Text>
+                </Pressable>
+              </View>
+              <TextInput
+                value={subscriberSearch}
+                onChangeText={setSubscriberSearch}
+                placeholder="ابحث بالاسم، العائلة، اسم المستخدم، البلد، أو الهاتف..."
+                placeholderTextColor="#7A8E84"
+                textAlign="right"
+                style={{ backgroundColor: "#F3F7F5", borderWidth: 1, borderColor: "#D6E5DD", borderRadius: 12, padding: 12, fontSize: 14, color: "#132A20" }}
+              />
+            </View>
+
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+              {subscribers
+                .filter((u) => {
+                  const q = subscriberSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return [u.firstName, u.lastName, u.fullName, u.username, u.country, u.phone, u.email]
+                    .some((val) => String(val || "").toLowerCase().includes(q));
+                })
+                .map((u, idx) => {
+                  const days = Number(u.remainingDays ?? 0);
+                  const isExpired = days <= 0;
+                  return (
+                    <View key={u.id || u.username || String(idx)} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#DCE8E2", gap: 6 }}>
+                      <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#EEF4F1", paddingBottom: 8 }}>
+                        <Text style={{ fontSize: 16, fontWeight: "800", color: "#132A20" }}>{idx + 1}. {u.fullName || u.username}</Text>
+                        <View style={{ backgroundColor: isExpired ? "#FDECEC" : "#E6F4ED", paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999 }}>
+                          <Text style={{ color: isExpired ? "#C93B3B" : "#1F7A54", fontWeight: "800", fontSize: 12 }}>
+                            {isExpired ? "منتهي الاشتراك" : `متبقي ${days} يوم`}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={styles.meta}>الاسم: {u.firstName || u.fullName || u.username}</Text>
+                      <Text style={styles.meta}>العائلة: {u.lastName || "غير مسجل"}</Text>
+                      <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
+                      <Text style={styles.meta}>تاريخ الولادة: {u.birthDate || "غير مسجل"}</Text>
+                      <Text style={styles.meta}>البلد: {u.country || "غير مسجل"}</Text>
+                      <Text style={styles.meta}>رقم الهاتف: {u.phone || "غير مسجل"}</Text>
+                      <Text style={styles.meta}>البريد الإلكتروني: {u.email || "غير مسجل"}</Text>
+                      {Boolean(u.phone && u.phone !== "غير مسجل") ? (
+                        <View style={{ alignItems: "flex-end", marginTop: 4 }}>
+                          <SmallButton label="نسخ رقم الهاتف" onPress={() => copyCode(String(u.phone))} />
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
 
       <View style={{
         alignSelf: "center",
