@@ -435,11 +435,11 @@ export default function AdminEdition() {
 
         <Section title={`المشتركون المسجلون (${subscribers.length})`}>
           {subscribers.length === 0 ? (
-            <EmptyText text="لا يوجد مشتركون مسجلون بعد" />
+            <Text style={styles.empty}>لا يوجد مشتركون مسجلون بعد</Text>
           ) : (
             subscribers.map((u, idx) => (
-              <View key={u.id || idx} style={styles.card}>
-                <Text style={styles.cardTitle}>
+              <View key={u.id || idx} style={styles.row}>
+                <Text style={styles.rowTitle}>
                   {idx + 1}. {u.fullName || u.username}
                 </Text>
                 <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
