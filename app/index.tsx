@@ -443,8 +443,13 @@ export default function AdminEdition() {
                 <Text style={styles.rowTitle}>
                   {idx + 1}. {u.fullName || u.username}
                 </Text>
+                <Text style={styles.meta}>الاسم: {u.firstName || u.fullName || u.username}</Text>
+                <Text style={styles.meta}>العائلة: {u.lastName || "غير مسجل"}</Text>
                 <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
+                <Text style={styles.meta}>تاريخ الولادة: {u.birthDate || "غير مسجل"}</Text>
+                <Text style={styles.meta}>البلد: {u.country || "غير مسجل"}</Text>
                 <Text style={styles.meta}>رقم الهاتف: {u.phone || "غير مسجل"}</Text>
+                <Text style={styles.meta}>البريد الإلكتروني: {u.email || "غير مسجل"}</Text>
                 {Boolean(u.phone && u.phone !== "غير مسجل") ? (
                   <View style={styles.row}>
                     <SmallButton
