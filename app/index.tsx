@@ -60,7 +60,7 @@ function getApiBaseUrl() {
     const apiHostname = hostname.replace(/^\d+-/, "3000-");
     if (apiHostname !== hostname) return `${protocol}//${apiHostname}`;
   }
-  return "https://رابط-موقعك";
+  return "https://masrofi-admin-new.onrender.com";
 }
 
 async function trpc(
