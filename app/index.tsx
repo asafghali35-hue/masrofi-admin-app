@@ -455,7 +455,7 @@ export default function AdminEdition() {
           ) : (
             subscribers.map((u) => (
               <View key={String(u.id || u.username)} style={styles.card}>
-                <Text style={styles.cardTitle}>
+                <Text style={styles.modalTitle}>
                   {u.fullName || u.username} ({u.username})
                 </Text>
                 {u.phone ? <Text style={styles.meta}>الهاتف: {u.phone}</Text> : null}
