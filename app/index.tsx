@@ -491,6 +491,7 @@ export default function AdminEdition() {
             ))
           )}
         </Section>
+        <Text style={{ textAlign: "center", color: "#A3B8B0", fontSize: 13, fontWeight: "700", marginTop: 18, marginBottom: 10 }}>تصميم : ابو محمد دهيني</Text>
       </ScrollView>
       {detailTarget && (
         <View style={styles.modal}>
