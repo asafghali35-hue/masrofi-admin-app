@@ -2,9 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import {
   Alert,
-  Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
@@ -52,14 +50,17 @@ type DeviceRequest = {
 };
 
 function getApiBaseUrl() {
-  // The admin app intentionally targets the shared Masrofi API, not this
-  // standalone project's automatically provisioned API. The public URL is
-  // configurable for future production deployments and contains no secret.
-  const configured =
-    process.env.EXPO_PUBLIC_SHARED_API_BASE_URL ??
-    Constants.expoConfig?.extra?.sharedApiBaseUrl ??
-    "https://masrofi-admin-new.onrender.com";
-  return configured.replace(/\/$/, "");
+  const configured = process.env.EXPO_PUBLIC_API_BASE_URL ?? "";
+  if (configured) return configured.replace(/\/$/, "");
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (Platform.OS !== "web" && hostUri)
+    return `http://${hostUri.split(":")[0]}:3000`;
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    const { protocol, hostname } = window.location;
+    const apiHostname = hostname.replace(/^\d+-/, "3000-");
+    if (apiHostname !== hostname) return `${protocol}//${apiHostname}`;
+  }
+  return "https://رابط-موقعك";
 }
 
 async function trpc(
@@ -102,26 +103,28 @@ export default function AdminEdition() {
     [],
   );
   const [resetRequests, setResetRequests] = useState<Reset[]>([]);
-  const [subscribers, setSubscribers] = useState<any[]>([]);
-  const [showSubscribersModal, setShowSubscribersModal] = useState(false);
-  const [subscriberSearch, setSubscriberSearch] = useState("");
   const [deviceRequests, setDeviceRequests] = useState<DeviceRequest[]>([]);
   const [duration, setDuration] = useState("30");
   const [selected, setSelected] = useState<Activation | null>(null);
   const [loading, setLoading] = useState(false);
+  const [subscribers, setSubscribers] = useState<any[]>([]);
+  const [renewTarget, setRenewTarget] = useState<any | null>(null);
+  const [renewDays, setRenewDays] = useState("30");
+  const [renewLifetime, setRenewLifetime] = useState(false);
+  const [renewStack, setRenewStack] = useState(true);
   async function refresh() {
     setLoading(true);
     try {
-      const [activation, resets, devices, usersList] = await Promise.all([
+      const [activation, resets, devices, usersRes] = await Promise.all([
         trpc("admin.pendingRequests"),
         trpc("admin.pendingPasswordResetRequests"),
         trpc("admin.pendingDeviceRequests"),
-        trpc("admin.usersList"),
+        trpc("admin.listUsers").catch(() => ({ users: [] })),
       ]);
       setActivationRequests(activation ?? []);
       setResetRequests(resets ?? []);
       setDeviceRequests(devices ?? []);
-      setSubscribers(Array.isArray(usersList) ? usersList : []);
+      setSubscribers(usersRes?.users ?? []);
     } catch (e: any) {
       Alert.alert("تعذر تحميل الطلبات", e.message);
     } finally {
@@ -129,12 +132,13 @@ export default function AdminEdition() {
     }
   }
   async function managerLogin() {
-    if (username.trim() !== "powersol" || password !== "hadi2010") {
-      Alert.alert("تعذر الدخول", "اسم المستخدم أو كلمة المرور غير صحيحة");
-      return;
-    }
     setLoading(true);
     try {
+      await trpc(
+        "auth.login",
+        { username, password, deviceId: "masrofi-admin" },
+        "mutation",
+      );
       setSignedIn(true);
       await refresh();
     } catch (e: any) {
@@ -216,6 +220,31 @@ export default function AdminEdition() {
       Alert.alert("تعذر اعتماد الهاتف", e.message);
     }
   }
+  async function handleRenewSubscription() {
+    if (!renewTarget) return;
+    try {
+      setLoading(true);
+      const res = await trpc(
+        "admin.renewSubscription",
+        {
+          userId: renewTarget.id,
+          username: renewTarget.username,
+          days: Number(renewDays || 30),
+          lifetime: renewLifetime,
+          stack: renewStack,
+        },
+        "mutation",
+      );
+      setRenewTarget(null);
+      Alert.alert("تم بنجاح", res?.message || "تم تجديد الاشتراك بنجاح");
+      await refresh();
+    } catch (e: any) {
+      Alert.alert("تعذر تجديد الاشتراك", e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function rejectDevice(requestId: number) {
     try {
       await trpc("admin.rejectDeviceRequest", { requestId }, "mutation");
@@ -277,25 +306,6 @@ export default function AdminEdition() {
               {loading ? "يرجى الانتظار..." : "دخول المدير"}
             </Text>
           </Pressable>
-
-        <View style={{
-          alignSelf: "center",
-          marginTop: 32,
-          paddingVertical: 11,
-          paddingHorizontal: 26,
-          borderRadius: 999,
-          backgroundColor: "#0F2B23",
-          borderWidth: 1.5,
-          borderColor: "#D4AF37",
-          alignItems: "center",
-          justifyContent: "center",
-        }}>
-          <Text style={{
-            color: "#FFFFFF",
-            fontSize: 16,
-            fontWeight: "800",
-          }}>تصميم : <Text style={{ color: "#F7E7B4" }}>ابو محمد دهيني</Text></Text>
-        </View>
         </View>
       </ScreenContainer>
     );
@@ -438,96 +448,87 @@ export default function AdminEdition() {
           )}
         </Section>
 
-        <Section title={`المشتركون الفاعلون (${subscribers.length})`}>
-          <Pressable
-            onPress={() => setShowSubscribersModal(true)}
-            style={{ backgroundColor: "#1F7A54", paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }}
-          >
-            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 15 }}>عرض المشتركين الفاعلين والبحث</Text>
-            <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 14 }}>{subscribers.length} مشترك ◀</Text>
-          </Pressable>
-        </Section>
-
-        <Modal visible={showSubscribersModal} animationType="slide" onRequestClose={() => setShowSubscribersModal(false)}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: "#F5F8F6" }}>
-            <View style={{ padding: 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E2ECE7" }}>
-              <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <Text style={{ fontSize: 18, fontWeight: "800", color: "#132A20" }}>المشتركون الفاعلون ({subscribers.length})</Text>
-                <Pressable onPress={() => setShowSubscribersModal(false)} style={{ backgroundColor: "#EEF4F1", paddingVertical: 7, paddingHorizontal: 14, borderRadius: 10 }}>
-                  <Text style={{ fontWeight: "800", color: "#132A20" }}>إغلاق ✕</Text>
-                </Pressable>
+        <Section title={`المشتركون الفاعلون وإدارة الاشتراكات (${subscribers.length})`}>
+          {subscribers.length === 0 ? (
+            <Text style={styles.meta}>لا يوجد مشتركون مسجلون بعد.</Text>
+          ) : (
+            subscribers.map((u) => (
+              <View key={String(u.id || u.username)} style={styles.card}>
+                <Text style={styles.cardTitle}>
+                  {u.fullName || u.username} ({u.username})
+                </Text>
+                {u.phone ? <Text style={styles.meta}>الهاتف: {u.phone}</Text> : null}
+                <Text style={styles.meta}>
+                  الحالة:{" "}
+                  {u.isLifetime
+                    ? "مفتوح مدى الحياة"
+                    : u.status === "active"
+                      ? `نشط — متبقي ${u.remainingDays ?? 0} يوم`
+                      : "بانتظار التفعيل"}
+                </Text>
+                {u.expiresAt && !u.isLifetime ? (
+                  <Text style={styles.meta}>
+                    ينتهي في: {new Date(u.expiresAt).toLocaleDateString("ar-LB")}
+                  </Text>
+                ) : null}
+                <View style={styles.row}>
+                  <SmallButton
+                    label="تجديد / تمديد الاشتراك"
+                    onPress={() => {
+                      setRenewTarget(u);
+                      setRenewDays("30");
+                      setRenewLifetime(false);
+                      setRenewStack(true);
+                    }}
+                  />
+                </View>
               </View>
+            ))
+          )}
+        </Section>
+      </ScrollView>
+      {renewTarget && (
+        <View style={styles.modal}>
+          <Text style={styles.modalTitle}>
+            تجديد اشتراك: {renewTarget.fullName || renewTarget.username}
+          </Text>
+          <View style={[styles.row, { flexWrap: "wrap", gap: 6, marginVertical: 6 }]}>
+            <SmallButton label="30 يوم" onPress={() => { setRenewLifetime(false); setRenewDays("30"); }} />
+            <SmallButton label="90 يوم" onPress={() => { setRenewLifetime(false); setRenewDays("90"); }} />
+            <SmallButton label="365 يوم" onPress={() => { setRenewLifetime(false); setRenewDays("365"); }} />
+            <SmallButton label="مفتوح" onPress={() => setRenewLifetime(true)} />
+          </View>
+          {!renewLifetime && (
+            <>
+              <Text style={styles.label}>عدد الأيام المخصص:</Text>
               <TextInput
-                value={subscriberSearch}
-                onChangeText={setSubscriberSearch}
-                placeholder="ابحث بالاسم، العائلة، اسم المستخدم، البلد، أو الهاتف..."
-                placeholderTextColor="#7A8E84"
+                value={renewDays}
+                onChangeText={setRenewDays}
+                keyboardType="number-pad"
+                style={styles.input}
                 textAlign="right"
-                style={{ backgroundColor: "#F3F7F5", borderWidth: 1, borderColor: "#D6E5DD", borderRadius: 12, padding: 12, fontSize: 14, color: "#132A20" }}
               />
-            </View>
+              <View style={[styles.row, { gap: 6, marginBottom: 8 }]}>
+                <SmallButton
+                  label={renewStack ? "✓ إضافة على المتبقي" : "إضافة على المتبقي"}
+                  onPress={() => setRenewStack(true)}
+                />
+                <SmallButton
+                  label={!renewStack ? "✓ البدء من اليوم" : "البدء من اليوم"}
+                  onPress={() => setRenewStack(false)}
+                />
+              </View>
+            </>
+          )}
+          <Pressable onPress={handleRenewSubscription} style={styles.primary}>
+            <Text style={styles.primaryText}>تأكيد التجديد الآن</Text>
+          </Pressable>
+          <Pressable onPress={() => setRenewTarget(null)}>
+            <Text style={styles.cancel}>إلغاء</Text>
+          </Pressable>
+        </View>
+      )}
 
-            <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-              {subscribers
-                .filter((u) => {
-                  const q = subscriberSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return [u.firstName, u.lastName, u.fullName, u.username, u.country, u.phone, u.email]
-                    .some((val) => String(val || "").toLowerCase().includes(q));
-                })
-                .map((u, idx) => {
-                  const days = Number(u.remainingDays ?? 0);
-                  const isExpired = days <= 0;
-                  return (
-                    <View key={u.id || u.username || String(idx)} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#DCE8E2", gap: 6 }}>
-                      <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#EEF4F1", paddingBottom: 8 }}>
-                        <Text style={{ fontSize: 16, fontWeight: "800", color: "#132A20" }}>{idx + 1}. {u.fullName || u.username}</Text>
-                        <View style={{ backgroundColor: isExpired ? "#FDECEC" : "#E6F4ED", paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999 }}>
-                          <Text style={{ color: isExpired ? "#C93B3B" : "#1F7A54", fontWeight: "800", fontSize: 12 }}>
-                            {isExpired ? "منتهي الاشتراك" : `متبقي ${days} يوم`}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={styles.meta}>الاسم: {u.firstName || u.fullName || u.username}</Text>
-                      <Text style={styles.meta}>العائلة: {u.lastName || "غير مسجل"}</Text>
-                      <Text style={styles.meta}>اسم المستخدم: {u.username}</Text>
-                      <Text style={styles.meta}>تاريخ الولادة: {u.birthDate || "غير مسجل"}</Text>
-                      <Text style={styles.meta}>البلد: {u.country || "غير مسجل"}</Text>
-                      <Text style={styles.meta}>رقم الهاتف: {u.phone || "غير مسجل"}</Text>
-                      <Text style={styles.meta}>البريد الإلكتروني: {u.email || "غير مسجل"}</Text>
-                      {Boolean(u.phone && u.phone !== "غير مسجل") ? (
-                        <View style={{ alignItems: "flex-end", marginTop: 4 }}>
-                          <SmallButton label="نسخ رقم الهاتف" onPress={() => copyCode(String(u.phone))} />
-                        </View>
-                      ) : null}
-                    </View>
-                  );
-                })}
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
-
-      <View style={{
-        alignSelf: "center",
-        marginTop: 28,
-        marginBottom: 18,
-        paddingVertical: 12,
-        paddingHorizontal: 28,
-        borderRadius: 999,
-        backgroundColor: "#173D32",
-        borderWidth: 1.5,
-        borderColor: "#D4AF37",
-        alignItems: "center",
-        justifyContent: "center",
-        elevation: 4,
-      }}>
-        <Text style={{
-          color: "#FFFFFF",
-          fontSize: 17,
-          fontWeight: "800",
-        }}>تصميم : <Text style={{ color: "#F7E7B4" }}>ابو محمد دهيني</Text></Text>
-      </View>
-    </ScrollView>
       {selected && (
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>
