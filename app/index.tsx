@@ -109,6 +109,7 @@ export default function AdminEdition() {
   const [loading, setLoading] = useState(false);
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const [renewTarget, setRenewTarget] = useState<any | null>(null);
+  const [detailTarget, setDetailTarget] = useState<any | null>(null);
   const [renewDays, setRenewDays] = useState("30");
   const [renewLifetime, setRenewLifetime] = useState(false);
   const [renewStack, setRenewStack] = useState(true);
@@ -471,7 +472,11 @@ export default function AdminEdition() {
                     ينتهي في: {new Date(u.expiresAt).toLocaleDateString("ar-LB")}
                   </Text>
                 ) : null}
-                <View style={styles.row}>
+                <View style={[styles.row, { gap: 8, flexWrap: "wrap" }]}>
+                  <SmallButton
+                    label="التفاصيل الكاملة"
+                    onPress={() => setDetailTarget(u)}
+                  />
                   <SmallButton
                     label="تجديد / تمديد الاشتراك"
                     onPress={() => {
@@ -487,6 +492,52 @@ export default function AdminEdition() {
           )}
         </Section>
       </ScrollView>
+      {detailTarget && (
+        <View style={styles.modal}>
+          <Text style={styles.modalTitle}>بطاقة تفاصيل المشترك</Text>
+          <Text style={styles.meta}>رقم المشترك (ID): {detailTarget.id}</Text>
+          <Text style={styles.meta}>الاسم الكامل: {detailTarget.fullName || "غير محدد"}</Text>
+          <Text style={styles.meta}>اسم المستخدم: {detailTarget.username}</Text>
+          <Text style={styles.meta}>البريد الإلكتروني: {detailTarget.email || "بلا بريد"}</Text>
+          <Text style={styles.meta}>رقم الهاتف: {detailTarget.phone || "غير مسجل"}</Text>
+          <Text style={styles.meta}>معرف الجهاز المعتمد: {detailTarget.deviceId || "غير مقيد بجهاز"}</Text>
+          {detailTarget.createdAt ? (
+            <Text style={styles.meta}>
+              تاريخ التسجيل: {new Date(detailTarget.createdAt).toLocaleString("ar-LB")}
+            </Text>
+          ) : null}
+          <Text style={styles.meta}>
+            حالة الاشتراك:{" "}
+            {detailTarget.isLifetime
+              ? "مفتوح مدى الحياة"
+              : detailTarget.status === "active"
+                ? `نشط — متبقي ${detailTarget.remainingDays ?? 0} يوم`
+                : "بانتظار التفعيل"}
+          </Text>
+          {detailTarget.expiresAt && !detailTarget.isLifetime ? (
+            <Text style={styles.meta}>
+              تاريخ الانتهاء: {new Date(detailTarget.expiresAt).toLocaleString("ar-LB")}
+            </Text>
+          ) : null}
+          <View style={[styles.row, { gap: 8, marginTop: 10 }]}>
+            <SmallButton
+              label="تجديد / تمديد الاشتراك"
+              onPress={() => {
+                const target = detailTarget;
+                setDetailTarget(null);
+                setRenewTarget(target);
+                setRenewDays("30");
+                setRenewLifetime(false);
+                setRenewStack(true);
+              }}
+            />
+          </View>
+          <Pressable onPress={() => setDetailTarget(null)}>
+            <Text style={styles.cancel}>إغلاق</Text>
+          </Pressable>
+        </View>
+      )}
+
       {renewTarget && (
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>
