@@ -456,7 +456,7 @@ export default function AdminEdition() {
             subscribers.map((u) => (
               <View key={String(u.id || u.username)} style={styles.card}>
                 <Text style={styles.modalTitle}>
-                  {u.fullName || u.username} ({u.username})
+                  {[u.firstName, u.familyName].filter(Boolean).join(" ").trim() || u.fullName || u.username} (@{u.username}) {(u.deviceCount || 1) >= 2 ? " • 📱📱 هاتفين" : " • 📱 هاتف واحد"} ({u.username})
                 </Text>
                 {u.phone ? <Text style={styles.meta}>الهاتف: {u.phone}</Text> : null}
                 <Text style={styles.meta}>
