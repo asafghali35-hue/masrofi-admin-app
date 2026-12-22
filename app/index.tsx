@@ -1,3 +1,4 @@
+import { AdminOtaManager } from "@/components/AdminOtaManager";
         import { AdminPasswordGate } from "@/components/AdminPasswordGate";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
@@ -390,6 +391,7 @@ export default function AdminEdition() {
 
         {adminPageTab === "requests" && (
           <>
+            <AdminOtaManager serverBase="https://masrofi-admin-new.onrender.com" />
         <Section title="طلبات التفعيل">
           <Text style={styles.count}>{activationRequests.length} طلب</Text>
           {activationRequests.length === 0 ? (
