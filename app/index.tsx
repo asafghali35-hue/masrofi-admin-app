@@ -60,33 +60,26 @@ function getApiBaseUrl() {
     const apiHostname = hostname.replace(/^\d+-/, "3000-");
     if (apiHostname !== hostname) return `${protocol}//${apiHostname}`;
   }
-  return "https://masrofi-admin-new.onrender.com";
+  return "https://رابط-موقعك";
 }
 
-async function trpc(
-  path: string,
-  input?: unknown,
-  method: "query" | "mutation" = "query",
-) {
-  const apiBase = getApiBaseUrl();
-  if (!apiBase) throw new Error("لم يتم إعداد رابط خادم API في تطبيق الإدارة");
-  const query =
-    method === "query" && input !== undefined
-      ? `?input=${encodeURIComponent(JSON.stringify({ json: input }))}`
-      : "";
-  const response = await fetch(`${apiBase}/api/trpc/${path}${query}`, {
-    method: method === "mutation" ? "POST" : "GET",
+async function trpc(path: string, input?: any, type: "query" | "mutation" = "query") {
+  const response = await fetch("https://masrofi-admin-new.onrender.com/api/admin/rpc", {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body:
-      method === "mutation" ? JSON.stringify({ json: input ?? {} }) : undefined,
+    body: JSON.stringify({ path, input: input ?? {}, type }),
   });
-  const body = await response.json();
-  if (!response.ok || body.error)
-    throw new Error(
-      body.error?.json?.message ?? body.error?.message ?? "فشل طلب الخادم",
-    );
-  return body.result?.data?.json ?? body.result?.data;
+  const rawText = await response.text();
+  let body: any;
+  try {
+    body = JSON.parse(rawText);
+  } catch {
+    throw new Error("تعذر الاتصال بالسيرفر، تأكد من الإنترنت وحاول مجدداً");
+  }
+  if (!response.ok || body?.error) {
+    throw new Error(body?.error?.json?.message ?? body?.error?.message ?? "فشل الطلب");
+  }
+  return body?.result?.data?.json ?? body?.result?.data;
 }
 function formatDate(value: string) {
   return new Date(value).toLocaleString("ar-LB", {
@@ -109,7 +102,6 @@ export default function AdminEdition() {
   const [loading, setLoading] = useState(false);
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const [renewTarget, setRenewTarget] = useState<any | null>(null);
-  const [detailTarget, setDetailTarget] = useState<any | null>(null);
   const [renewDays, setRenewDays] = useState("30");
   const [renewLifetime, setRenewLifetime] = useState(false);
   const [renewStack, setRenewStack] = useState(true);
@@ -122,10 +114,44 @@ export default function AdminEdition() {
         trpc("admin.pendingDeviceRequests"),
         trpc("admin.listUsers").catch(() => ({ users: [] })),
       ]);
-      setActivationRequests(activation ?? []);
-      setResetRequests(resets ?? []);
-      setDeviceRequests(devices ?? []);
-      setSubscribers(usersRes?.users ?? []);
+      const actArr = Array.isArray(activation) ? activation : [];
+      const resArr = Array.isArray(resets) ? resets : [];
+      const devArr = Array.isArray(devices) ? devices : [];
+      const usrArr = Array.isArray(usersRes?.users) ? usersRes.users : [];
+
+      setActivationRequests(actArr);
+      setResetRequests(resArr);
+      setDeviceRequests(devArr);
+
+      const mergedMap = new Map<string, any>();
+      for (const item of [...actArr, ...resArr, ...devArr]) {
+        const uname = String(item?.username || item?.userInfo?.username || "").trim().toLowerCase();
+        if (!uname) continue;
+        const info = { ...(item?.userInfo || {}), ...item };
+        delete info.password;
+        delete info.confirmPassword;
+        mergedMap.set(uname, {
+          ...info,
+          userId: item?.userId || item?.id || uname,
+          username: uname,
+          fullName: info.fullName || [info.firstName, info.lastName, info.name, info.familyName].filter(Boolean).join(" ").trim() || uname,
+          status: item?.status || "pending",
+        });
+      }
+      for (const u of usrArr) {
+        const uname = String(u?.username || "").trim().toLowerCase();
+        if (!uname) continue;
+        const prev = mergedMap.get(uname) || {};
+        const cleanU = { ...prev, ...u };
+        delete cleanU.password;
+        mergedMap.set(uname, {
+          ...cleanU,
+          userId: u?.userId || u?.id || prev.userId || uname,
+          username: uname,
+          fullName: cleanU.fullName || [cleanU.firstName, cleanU.lastName, cleanU.name, cleanU.familyName].filter(Boolean).join(" ").trim() || uname,
+        });
+      }
+      setSubscribers(Array.from(mergedMap.values()));
     } catch (e: any) {
       Alert.alert("تعذر تحميل الطلبات", e.message);
     } finally {
@@ -161,7 +187,9 @@ export default function AdminEdition() {
       const result = await trpc(
         "admin.activate",
         {
-          userId: selected.userId,
+          userId: selected.userId || selected.id || selected.username,
+          requestId: selected.requestId || selected.id,
+          username: selected.username,
           durationDays: Number(duration),
           permissions: ["*"],
         },
@@ -455,8 +483,8 @@ export default function AdminEdition() {
           ) : (
             subscribers.map((u) => (
               <View key={String(u.id || u.username)} style={styles.card}>
-                <Text style={styles.modalTitle}>
-                  {[u.firstName, u.familyName].filter(Boolean).join(" ").trim() || u.fullName || u.username} (@{u.username}) {(u.deviceCount || 1) >= 2 ? " • 📱📱 هاتفين" : " • 📱 هاتف واحد"} ({u.username})
+                <Text style={styles.cardTitle}>
+                  {u.fullName || u.username} ({u.username})
                 </Text>
                 {u.phone ? <Text style={styles.meta}>الهاتف: {u.phone}</Text> : null}
                 <Text style={styles.meta}>
@@ -472,11 +500,7 @@ export default function AdminEdition() {
                     ينتهي في: {new Date(u.expiresAt).toLocaleDateString("ar-LB")}
                   </Text>
                 ) : null}
-                <View style={[styles.row, { gap: 8, flexWrap: "wrap" }]}>
-                  <SmallButton
-                    label="التفاصيل الكاملة"
-                    onPress={() => setDetailTarget(u)}
-                  />
+                <View style={styles.row}>
                   <SmallButton
                     label="تجديد / تمديد الاشتراك"
                     onPress={() => {
@@ -491,54 +515,7 @@ export default function AdminEdition() {
             ))
           )}
         </Section>
-        <Text style={{ textAlign: "center", color: "#A3B8B0", fontSize: 13, fontWeight: "700", marginTop: 18, marginBottom: 10 }}>تصميم : ابو محمد دهيني</Text>
       </ScrollView>
-      {detailTarget && (
-        <View style={styles.modal}>
-          <Text style={styles.modalTitle}>بطاقة تفاصيل المشترك</Text>
-          <Text style={styles.meta}>رقم المشترك (ID): {detailTarget.id}</Text>
-          <Text style={styles.meta}>الاسم الكامل: {detailTarget.fullName || "غير محدد"}</Text>
-          <Text style={styles.meta}>اسم المستخدم: {detailTarget.username}</Text>
-          <Text style={styles.meta}>البريد الإلكتروني: {detailTarget.email || "بلا بريد"}</Text>
-          <Text style={styles.meta}>رقم الهاتف: {detailTarget.phone || "غير مسجل"}</Text>
-          <Text style={styles.meta}>معرف الجهاز المعتمد: {detailTarget.deviceId || "غير مقيد بجهاز"}</Text>
-          {detailTarget.createdAt ? (
-            <Text style={styles.meta}>
-              تاريخ التسجيل: {new Date(detailTarget.createdAt).toLocaleString("ar-LB")}
-            </Text>
-          ) : null}
-          <Text style={styles.meta}>
-            حالة الاشتراك:{" "}
-            {detailTarget.isLifetime
-              ? "مفتوح مدى الحياة"
-              : detailTarget.status === "active"
-                ? `نشط — متبقي ${detailTarget.remainingDays ?? 0} يوم`
-                : "بانتظار التفعيل"}
-          </Text>
-          {detailTarget.expiresAt && !detailTarget.isLifetime ? (
-            <Text style={styles.meta}>
-              تاريخ الانتهاء: {new Date(detailTarget.expiresAt).toLocaleString("ar-LB")}
-            </Text>
-          ) : null}
-          <View style={[styles.row, { gap: 8, marginTop: 10 }]}>
-            <SmallButton
-              label="تجديد / تمديد الاشتراك"
-              onPress={() => {
-                const target = detailTarget;
-                setDetailTarget(null);
-                setRenewTarget(target);
-                setRenewDays("30");
-                setRenewLifetime(false);
-                setRenewStack(true);
-              }}
-            />
-          </View>
-          <Pressable onPress={() => setDetailTarget(null)}>
-            <Text style={styles.cancel}>إغلاق</Text>
-          </Pressable>
-        </View>
-      )}
-
       {renewTarget && (
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>
