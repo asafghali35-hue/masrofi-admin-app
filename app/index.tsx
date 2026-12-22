@@ -1,3 +1,6 @@
+          </>
+        )}
+        import { AdminPasswordGate } from "@/components/AdminPasswordGate";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import {
@@ -97,6 +100,9 @@ function formatDate(value: string) {
 
 export default function AdminEdition() {
   const [signedIn, setSignedIn] = useState(false);
+  const [adminPageTab, setAdminPageTab] = useState<"requests" | "subscribers">("requests");
+  const [subSearch, setSubSearch] = useState("");
+  const [subFilter, setSubFilter] = useState<"all" | "active" | "expired">("all");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [activationRequests, setActivationRequests] = useState<Activation[]>(
@@ -298,6 +304,7 @@ export default function AdminEdition() {
   }
   if (!signedIn)
     return (
+    <AdminPasswordGate>
       <ScreenContainer
         containerClassName="bg-[#173D32]"
         safeAreaClassName="bg-[#173D32]"
@@ -364,6 +371,27 @@ export default function AdminEdition() {
             {loading ? "جارٍ التحميل..." : "تحديث الطلبات"}
           </Text>
         </Pressable>
+        <View style={{ flexDirection: "row-reverse", gap: 8, marginBottom: 14, backgroundColor: "#10211B", padding: 6, borderRadius: 14, borderWidth: 1, borderColor: "#224035" }}>
+          <Pressable
+            onPress={() => setAdminPageTab("requests")}
+            style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: adminPageTab === "requests" ? "#1F7A54" : "transparent", alignItems: "center" }}
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "800" }}>
+              الطلبات المعلقة ({activationRequests.length + resetRequests.length + deviceRequests.length})
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setAdminPageTab("subscribers")}
+            style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: adminPageTab === "subscribers" ? "#1F7A54" : "transparent", alignItems: "center" }}
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "800" }}>
+              المشتركون ({subscribers.length})
+            </Text>
+          </Pressable>
+        </View>
+
+        {adminPageTab === "requests" && (
+          <>
         <Section title="طلبات التفعيل">
           <Text style={styles.count}>{activationRequests.length} طلب</Text>
           {activationRequests.length === 0 ? (
@@ -483,11 +511,48 @@ export default function AdminEdition() {
           )}
         </Section>
 
-        <Section title={`المشتركون الفاعلون وإدارة الاشتراكات (${subscribers.length})`}>
+                  </>
+        )}
+
+        {adminPageTab === "subscribers" && (
+          <>
+            <View style={{ backgroundColor: "#13261F", borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: "#244438" }}>
+              <TextInput
+                value={subSearch}
+                onChangeText={setSubSearch}
+                placeholder="ابحث بالاسم، اسم المستخدم، الهاتف، أو البريد..."
+                placeholderTextColor="#7D968D"
+                style={{ backgroundColor: "#0B1612", color: "#FFFFFF", borderWidth: 1, borderColor: "#2C5244", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, textAlign: "right", marginBottom: 10 }}
+              />
+              <View style={{ flexDirection: "row-reverse", gap: 6 }}>
+                {[
+                  { id: "all", label: "الكل" },
+                  { id: "active", label: "نشط" },
+                  { id: "expired", label: "بانتظار التفعيل / منتهي" },
+                ].map((f) => (
+                  <Pressable
+                    key={f.id}
+                    onPress={() => setSubFilter(f.id as any)}
+                    style={{ flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: subFilter === f.id ? "#1F7A54" : "#0B1612", borderWidth: 1, borderColor: subFilter === f.id ? "#2EA372" : "#224035", alignItems: "center" }}
+                  >
+                    <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "700" }}>{f.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            <Section title={`المشتركون الفاعلون وإدارة الاشتراكات (${subscribers.length})`}>
           {subscribers.length === 0 ? (
             <Text style={styles.meta}>لا يوجد مشتركون مسجلون بعد.</Text>
           ) : (
-            subscribers.map((u) => (
+            subscribers.filter((u) => {
+              const q = subSearch.trim().toLowerCase();
+              const isAct = u.isLifetime || u.status === "active";
+              if (subFilter === "active" && !isAct) return false;
+              if (subFilter === "expired" && isAct) return false;
+              if (!q) return true;
+              const hay = [u.username, u.fullName, u.firstName, u.familyName, u.phone, u.email].filter(Boolean).join(" ").toLowerCase();
+              return hay.includes(q);
+            }).map((u) => (
               <View key={String(u.id || u.username)} style={styles.card}>
                 <Text style={styles.modalTitle}>
                   {[u.firstName, u.familyName].filter(Boolean).join(" ").trim() || u.fullName || u.username} (@{u.username}) {(u.deviceCount || 1) >= 2 ? " • 📱📱 هاتفين" : " • 📱 هاتف واحد"} ({u.username})
@@ -640,6 +705,7 @@ export default function AdminEdition() {
         </View>
       )}
     </ScreenContainer>
+    </AdminPasswordGate>
   );
 }
 function SmallButton({
