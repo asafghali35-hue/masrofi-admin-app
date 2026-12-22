@@ -302,8 +302,7 @@ export default function AdminEdition() {
   }
   if (!signedIn)
     return (
-    <AdminPasswordGate>
-      <ScreenContainer
+<ScreenContainer
         containerClassName="bg-[#173D32]"
         safeAreaClassName="bg-[#173D32]"
       >
@@ -350,7 +349,8 @@ export default function AdminEdition() {
       </ScreenContainer>
     );
   return (
-    <ScreenContainer
+    <AdminPasswordGate>
+      <ScreenContainer
       containerClassName="bg-[#F4F3FA]"
       safeAreaClassName="bg-[#F4F3FA]"
     >
@@ -706,7 +706,7 @@ export default function AdminEdition() {
       )}
       </ScreenContainer>
     </AdminPasswordGate>
-  );
+);
 }
 function SmallButton({
   label,
