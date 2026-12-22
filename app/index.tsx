@@ -97,7 +97,7 @@ function formatDate(value: string) {
 }
 
 export default function AdminEdition() {
-  const [signedIn, setSignedIn] = useState(false);
+  const [signedIn, setSignedIn] = useState(true);
   const [adminPageTab, setAdminPageTab] = useState<"requests" | "subscribers">("requests");
   const [subSearch, setSubSearch] = useState("");
   const [subFilter, setSubFilter] = useState<"all" | "active" | "expired">("all");
@@ -110,12 +110,12 @@ export default function AdminEdition() {
   const [deviceRequests, setDeviceRequests] = useState<DeviceRequest[]>([]);
   const [duration, setDuration] = useState("30");
   const [selected, setSelected] = useState<Activation | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const [renewTarget, setRenewTarget] = useState<any | null>(null);
   const [detailTarget, setDetailTarget] = useState<any | null>(null);
   const [renewDays, setRenewDays] = useState("30");
-  const [renewLifetime, setRenewLifetime] = useState(false);
+  const [renewLifetime, setRenewLifetime] = useState(true);
   const [renewStack, setRenewStack] = useState(true);
   async function refresh() {
     setLoading(true);
