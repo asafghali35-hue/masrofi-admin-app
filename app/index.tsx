@@ -704,7 +704,7 @@ export default function AdminEdition() {
           </Pressable>
         </View>
       )}
-    </ScreenContainer>
+      </ScreenContainer>
     </AdminPasswordGate>
   );
 }
