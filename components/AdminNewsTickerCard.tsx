@@ -6,12 +6,12 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
   const [eur, setEur] = React.useState("");
   const [gold, setGold] = React.useState("");
   const [silver, setSilver] = React.useState("");
+  const [oil, setOil] = React.useState("");
   const [p95, setP95] = React.useState("");
   const [p98, setP98] = React.useState("");
   const [diesel, setDiesel] = React.useState("");
   const [gas, setGas] = React.useState("");
-  const [bread, setBread] = React.useState("");
-  const [produce, setProduce] = React.useState("");
+  const [notes, setNotes] = React.useState("");
   const [active, setActive] = React.useState(true);
   const [fetching, setFetching] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -27,12 +27,13 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
         if (f.eur) setEur(String(f.eur));
         if (f.gold) setGold(String(f.gold));
         if (f.silver) setSilver(String(f.silver));
+        if (f.oil) setOil(String(f.oil));
         if (f.p95) setP95(String(f.p95));
         if (f.p98) setP98(String(f.p98));
         if (f.diesel) setDiesel(String(f.diesel));
         if (f.gas) setGas(String(f.gas));
-        if (f.bread) setBread(String(f.bread));
-        Alert.alert("تم الجلب", "تمت تعبئة الأسعار المتوفرة أونلاين؛ أكمل باقي الخانات ثم اضغط نشر.");
+        if (f.notes) setNotes(String(f.notes));
+        Alert.alert("تم الجلب", "تمت تعبئة الأسعار المتوفرة أونلاين؛ أضف ملاحظاتك أو عدّل أي خانة ثم اضغط نشر.");
       } else {
         Alert.alert("تنبيه", "تعذر جلب الأسعار أونلاين حالياً.");
       }
@@ -49,12 +50,12 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
       eur.trim() ? `اليورو: ${eur.trim()} ل.ل` : "",
       gold.trim() ? `الذهب: $${gold.trim()}` : "",
       silver.trim() ? `الفضة: $${silver.trim()}` : "",
+      oil.trim() ? `برميل النفط: $${oil.trim()}` : "",
       p95.trim() ? `بنزين 95: ${p95.trim()} ل.ل` : "",
       p98.trim() ? `بنزين 98: ${p98.trim()} ل.ل` : "",
       diesel.trim() ? `ديزل: ${diesel.trim()} ل.ل` : "",
       gas.trim() ? `الغاز: ${gas.trim()} ل.ل` : "",
-      bread.trim() ? `ربطة الخبز: ${bread.trim()} ل.ل` : "",
-      produce.trim() ? `الخضار والفاكهة: ${produce.trim()}` : "",
+      notes.trim() ? `ملاحظات: ${notes.trim()}` : "",
     ].filter(Boolean);
     return items.join("   •   ");
   };
@@ -62,7 +63,7 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
   const publishTicker = async (nextActive: boolean) => {
     const formatted = buildTickerString();
     if (nextActive && !formatted) {
-      Alert.alert("تنبيه", "أدخل سعراً واحداً على الأقل قبل النشر.");
+      Alert.alert("تنبيه", "أدخل سعراً أو ملاحظة واحدة على الأقل قبل النشر.");
       return;
     }
     setSaving(true);
@@ -70,7 +71,11 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
       const res = await fetch(`${serverBase}/api/admin/set-news-ticker`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: formatted, active: nextActive }),
+        body: JSON.stringify({
+          text: formatted,
+          active: nextActive,
+          fields: { usd, eur, gold, silver, oil, p95, p98, diesel, gas, notes },
+        }),
       });
       const data = await res.json();
       if (data && data.ok) {
@@ -117,12 +122,12 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
       {rowInput("اليورو (ل.ل)", eur, setEur, "95,800")}
       {rowInput("الذهب ($)", gold, setGold, "سعر الأونصة")}
       {rowInput("الفضة ($)", silver, setSilver, "سعر الأونصة")}
+      {rowInput("برميل النفط ($)", oil, setOil, "سعر البرميل")}
       {rowInput("بنزين 95", p95, setP95, "السعر بالليرة")}
       {rowInput("بنزين 98", p98, setP98, "السعر بالليرة")}
       {rowInput("الديزل", diesel, setDiesel, "السعر بالليرة")}
       {rowInput("قارورة الغاز", gas, setGas, "السعر بالليرة")}
-      {rowInput("ربطة الخبز", bread, setBread, "السعر بالليرة")}
-      {rowInput("خضار وفاكهة", produce, setProduce, "أبرز أسعار اليوم")}
+      {rowInput("ملاحظات المدير", notes, setNotes, "اكتب أي ملاحظة أو خبر للمستخدمين")}
 
       <View style={{ flexDirection: "row-reverse", gap: 8, marginTop: 8 }}>
         <Pressable
