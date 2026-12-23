@@ -32,7 +32,7 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
         if (f.diesel) setDiesel(String(f.diesel));
         if (f.gas) setGas(String(f.gas));
         if (f.bread) setBread(String(f.bread));
-        Alert.alert("تم الجلب", "تمت تعبئة الأسعار المتوفرة أونلاين؛ أكمل أو عدّل باقي الخانات ثم اضغط نشر.");
+        Alert.alert("تم الجلب", "تمت تعبئة الأسعار المتوفرة أونلاين؛ أكمل باقي الخانات ثم اضغط نشر.");
       } else {
         Alert.alert("تنبيه", "تعذر جلب الأسعار أونلاين حالياً.");
       }
