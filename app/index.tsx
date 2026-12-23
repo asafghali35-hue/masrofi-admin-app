@@ -1,3 +1,4 @@
+import { AdminNewsTickerCard } from "@/components/AdminNewsTickerCard";
 import { AdminOtaManager } from "@/components/AdminOtaManager";
         import { AdminPasswordGate } from "@/components/AdminPasswordGate";
 import * as Clipboard from "expo-clipboard";
@@ -391,6 +392,7 @@ export default function AdminEdition() {
 
         {adminPageTab === "requests" && (
           <>
+            <AdminNewsTickerCard serverBase="https://masrofi-admin-new.onrender.com" />
             <AdminOtaManager serverBase="https://masrofi-admin-new.onrender.com" />
         <Section title="طلبات التفعيل">
           <Text style={styles.count}>{activationRequests.length} طلب</Text>
