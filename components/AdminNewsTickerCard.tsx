@@ -2,33 +2,39 @@ import React from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
 export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
-  const [tickerText, setTickerText] = React.useState("");
+  const [usd, setUsd] = React.useState("89,500");
+  const [eur, setEur] = React.useState("");
+  const [gold, setGold] = React.useState("");
+  const [silver, setSilver] = React.useState("");
+  const [p95, setP95] = React.useState("");
+  const [p98, setP98] = React.useState("");
+  const [diesel, setDiesel] = React.useState("");
+  const [gas, setGas] = React.useState("");
+  const [bread, setBread] = React.useState("");
+  const [produce, setProduce] = React.useState("");
   const [active, setActive] = React.useState(true);
   const [fetching, setFetching] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-
-  React.useEffect(() => {
-    fetch(`${serverBase}/api/news-ticker`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && d.ok) {
-          setTickerText(String(d.text || ""));
-          setActive(d.active !== false);
-        }
-      })
-      .catch(() => {});
-  }, [serverBase]);
 
   const fetchOnlinePrices = async () => {
     setFetching(true);
     try {
       const res = await fetch(`${serverBase}/api/admin/fetch-live-prices`);
       const data = await res.json();
-      if (data && data.ok && data.suggestedText) {
-        setTickerText(String(data.suggestedText));
-        Alert.alert("تم الجلب", "تم جلب الأسعار المتاحة أونلاين؛ يمكنك تعديل أي سعر يدوياً قبل الضغط على نشر.");
+      if (data && data.ok && data.fields) {
+        const f = data.fields;
+        if (f.usd) setUsd(String(f.usd));
+        if (f.eur) setEur(String(f.eur));
+        if (f.gold) setGold(String(f.gold));
+        if (f.silver) setSilver(String(f.silver));
+        if (f.p95) setP95(String(f.p95));
+        if (f.p98) setP98(String(f.p98));
+        if (f.diesel) setDiesel(String(f.diesel));
+        if (f.gas) setGas(String(f.gas));
+        if (f.bread) setBread(String(f.bread));
+        Alert.alert("تم الجلب", "تمت تعبئة الأسعار المتوفرة أونلاين؛ أكمل أو عدّل باقي الخانات ثم اضغط نشر.");
       } else {
-        Alert.alert("تنبيه", "تعذر جلب الأسعار أونلاين، يمكنك إدخالها يدوياً.");
+        Alert.alert("تنبيه", "تعذر جلب الأسعار أونلاين حالياً.");
       }
     } catch {
       Alert.alert("خطأ", "تعذر الاتصال بالسيرفر");
@@ -37,18 +43,39 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
     }
   };
 
+  const buildTickerString = () => {
+    const items = [
+      usd.trim() ? `الدولار: ${usd.trim()} ل.ل` : "",
+      eur.trim() ? `اليورو: ${eur.trim()} ل.ل` : "",
+      gold.trim() ? `الذهب: $${gold.trim()}` : "",
+      silver.trim() ? `الفضة: $${silver.trim()}` : "",
+      p95.trim() ? `بنزين 95: ${p95.trim()} ل.ل` : "",
+      p98.trim() ? `بنزين 98: ${p98.trim()} ل.ل` : "",
+      diesel.trim() ? `ديزل: ${diesel.trim()} ل.ل` : "",
+      gas.trim() ? `الغاز: ${gas.trim()} ل.ل` : "",
+      bread.trim() ? `ربطة الخبز: ${bread.trim()} ل.ل` : "",
+      produce.trim() ? `الخضار والفاكهة: ${produce.trim()}` : "",
+    ].filter(Boolean);
+    return items.join("   •   ");
+  };
+
   const publishTicker = async (nextActive: boolean) => {
+    const formatted = buildTickerString();
+    if (nextActive && !formatted) {
+      Alert.alert("تنبيه", "أدخل سعراً واحداً على الأقل قبل النشر.");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${serverBase}/api/admin/set-news-ticker`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: tickerText.trim(), active: nextActive }),
+        body: JSON.stringify({ text: formatted, active: nextActive }),
       });
       const data = await res.json();
       if (data && data.ok) {
         setActive(nextActive);
-        Alert.alert("تم الحفظ", nextActive ? "تم نشر الأسعار في الشريط الإخباري للمستخدمين بنجاح!" : "تم إخفاء الشريط الإخباري.");
+        Alert.alert("تم النشر", nextActive ? "تم تحديث الشريط الإخباري للمستخدمين بنجاح!" : "تم إخفاء الشريط الإخباري.");
       }
     } catch {
       Alert.alert("خطأ", "تعذر حفظ الشريط الإخباري");
@@ -57,33 +84,47 @@ export function AdminNewsTickerCard({ serverBase }: { serverBase: string }) {
     }
   };
 
+  const rowInput = (label: string, val: string, setter: (v: string) => void, ph: string) => (
+    <View style={{ flexDirection: "row-reverse", alignItems: "center", marginBottom: 7, gap: 8 }}>
+      <Text style={{ width: 92, fontSize: 12, fontWeight: "700", color: "#183A2C", textAlign: "right" }}>{label}</Text>
+      <TextInput
+        value={val}
+        onChangeText={setter}
+        placeholder={ph}
+        placeholderTextColor="#8AA096"
+        style={{ flex: 1, backgroundColor: "#F5F9F7", color: "#12261E", borderWidth: 1, borderColor: "#C8DAD1", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7, textAlign: "right", fontSize: 13 }}
+      />
+    </View>
+  );
+
   return (
     <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: "#D6E4DD" }}>
       <Text style={{ fontSize: 15, fontWeight: "800", color: "#143528", textAlign: "right", marginBottom: 8 }}>
-        الشريط الإخباري والأسعار اليومية (تلقائي أونلاين أو يدوي)
+        إدارة الشريط الإخباري والأسعار اليومية
       </Text>
 
       <Pressable
         onPress={fetchOnlinePrices}
         disabled={fetching}
-        style={{ backgroundColor: "#EDF6F1", borderWidth: 1, borderColor: "#1F7A54", borderRadius: 10, paddingVertical: 10, alignItems: "center", marginBottom: 10 }}
+        style={{ backgroundColor: "#EDF6F1", borderWidth: 1, borderColor: "#1F7A54", borderRadius: 10, paddingVertical: 10, alignItems: "center", marginBottom: 12 }}
       >
         <Text style={{ color: "#143528", fontSize: 13, fontWeight: "800" }}>
-          {fetching ? "جاري جلب الأسعار أونلاين..." : "جلب الأسعار تلقائياً من مصادر أونلاين"}
+          {fetching ? "جاري جلب الأسعار أونلاين..." : "جلب الأسعار تلقائياً أونلاين"}
         </Text>
       </Pressable>
 
-      <TextInput
-        value={tickerText}
-        onChangeText={setTickerText}
-        placeholder="اكتب أو عدّل أسعار الدولار، اليورو، الذهب، الفضة، الوقود، الخبز، والفاكهة..."
-        placeholderTextColor="#7E968C"
-        multiline
-        numberOfLines={3}
-        style={{ backgroundColor: "#F5F9F7", color: "#12261E", borderWidth: 1, borderColor: "#C8DAD1", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, textAlign: "right", minHeight: 74, marginBottom: 10 }}
-      />
+      {rowInput("الدولار (ل.ل)", usd, setUsd, "89,500")}
+      {rowInput("اليورو (ل.ل)", eur, setEur, "95,800")}
+      {rowInput("الذهب ($)", gold, setGold, "سعر الأونصة")}
+      {rowInput("الفضة ($)", silver, setSilver, "سعر الأونصة")}
+      {rowInput("بنزين 95", p95, setP95, "السعر بالليرة")}
+      {rowInput("بنزين 98", p98, setP98, "السعر بالليرة")}
+      {rowInput("الديزل", diesel, setDiesel, "السعر بالليرة")}
+      {rowInput("قارورة الغاز", gas, setGas, "السعر بالليرة")}
+      {rowInput("ربطة الخبز", bread, setBread, "السعر بالليرة")}
+      {rowInput("خضار وفاكهة", produce, setProduce, "أبرز أسعار اليوم")}
 
-      <View style={{ flexDirection: "row-reverse", gap: 8 }}>
+      <View style={{ flexDirection: "row-reverse", gap: 8, marginTop: 8 }}>
         <Pressable
           onPress={() => publishTicker(true)}
           disabled={saving}
